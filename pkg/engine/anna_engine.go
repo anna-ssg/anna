@@ -6,7 +6,9 @@ import (
 	"encoding/json/v2"
 	"encoding/xml"
 	"html/template"
+	"net/url"
 	"os"
+	"path"
 	"slices"
 	"sort"
 	"strings"
@@ -319,10 +321,16 @@ func (e *Engine) GenerateFeed() {
 		}
 		buffer.WriteString("</title>\n")
 
+		postURL, err := url.Parse(e.DeepDataMerge.Config.BaseURL)
+		if err != nil {
+			e.Logger.Fatal().Err(err).Send()
+		}
+		postURL.Path = path.Join(postURL.Path, string(PageData.CompleteURL))
+
 		buffer.WriteString("      <link>")
-		buffer.WriteString(e.DeepDataMerge.Config.BaseURL)
-		buffer.WriteString("/")
-		buffer.WriteString(string(PageData.CompleteURL))
+		if err := xml.EscapeText(&buffer, []byte(postURL.String())); err != nil {
+			e.Logger.Fatal().Err(err).Send()
+		}
 		buffer.WriteString("</link>\n")
 
 		buffer.WriteString("      <pubDate>")
@@ -336,9 +344,9 @@ func (e *Engine) GenerateFeed() {
 		buffer.WriteString("</author>\n")
 
 		buffer.WriteString("      <guid>")
-		buffer.WriteString(e.DeepDataMerge.Config.BaseURL)
-		buffer.WriteString("/")
-		buffer.WriteString(string(PageData.CompleteURL))
+		if err := xml.EscapeText(&buffer, []byte(postURL.String())); err != nil {
+			e.Logger.Fatal().Err(err).Send()
+		}
 		buffer.WriteString("</guid>\n")
 
 		buffer.WriteString("      <description>")
